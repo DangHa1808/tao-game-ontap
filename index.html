@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduGame Studio - Tạo Trò Chơi Ôn Tập Từ Đề Cương</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Đọc file Word (.docx) và PDF trực tiếp trên trình duyệt -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo">
+            <span class="logo-icon">🎮</span>
+            <div>
+                <h1>EduGame Studio</h1>
+                <p>Chuyển hóa đề cương thành trò chơi tương tác cho học sinh</p>
+            </div>
+        </div>
+        <div class="nav-tabs">
+            <button class="tab-btn active" data-tab="upload-tab">1. Tải Đề Cương</button>
+            <button class="tab-btn" data-tab="editor-tab">2. Kiểm Tra Dữ Liệu (<span id="q-count-badge">0</span>)</button>
+            <button class="tab-btn" data-tab="play-tab">3. Chơi Thử & Xuất File</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- TAB 1 -->
+        <section id="upload-tab" class="tab-content active">
+            <div class="grid-2">
+                <div class="card">
+                    <h2>📂 Tải đề cương lên</h2>
+                    <p class="subtitle">Hỗ trợ <strong>.pdf</strong>, <strong>.docx</strong>, <strong>.txt</strong>, <strong>.md</strong>. Chọn được nhiều file cùng lúc.</p>
+                    <div id="drop-zone" class="drop-zone">
+                        <div class="drop-icon">📄</div>
+                        <p>Kéo thả file đề cương vào đây hoặc</p>
+                        <label for="file-input" class="btn btn-primary">Chọn tệp từ máy tính</label>
+                        <input type="file" id="file-input" accept=".pdf,.docx,.txt,.md" multiple hidden>
+                        <p id="file-name-display" class="file-name"></p>
+                    </div>
+                    <div class="form-group" style="margin-top: 16px;">
+                        <label for="game-title"><strong>Tên trò chơi:</strong></label>
+                        <input type="text" id="game-title" class="input-control" value="Ôn tập cuối học kì 1">
+                    </div>
+                    <div class="action-row">
+                        <button id="btn-ai" class="btn btn-success btn-big ai-btn">🎮 Tạo Game Ôn tập</button>
+                        <button id="btn-clear" class="btn btn-outline" type="button">Xóa nội dung</button>
+                    </div>
+                    <div class="progress" hidden role="progressbar" aria-label="Tiến trình tạo game" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+                    <p class="ai-status" role="status"></p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header-flex">
+                        <h2>📝 Hoặc dán nội dung đề cương</h2>
+                        <span class="hint-tag">Không bắt buộc</span>
+                    </div>
+                    <textarea id="raw-text" class="raw-textarea" placeholder="Dán nội dung đề cương vào đây nếu không có file. Nội dung từ file Word/txt cũng hiện ở khung này; file PDF được gửi trực tiếp cho AI nên không hiện."></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2 -->
+        <section id="editor-tab" class="tab-content">
+            <div class="card">
+                <div class="card-header-flex">
+                    <div>
+                        <h2>🛠️ Các vòng chơi đã tạo</h2>
+                        <p class="subtitle">Sửa trực tiếp, xóa, thêm câu hoặc nhờ AI chỉnh sửa trước khi xuất bản.</p>
+                    </div>
+                    <button id="btn-go-play" class="btn btn-success">🎮 Vào Chơi Thử</button>
+                </div>
+                <div class="ai-panel">
+                    <label for="ai-edit-text"><strong>✨ Nhờ trợ lý chỉnh sửa</strong></label>
+                    <textarea id="ai-edit-text" class="input-control" rows="2" placeholder="Ví dụ: Thêm 5 câu trắc nghiệm về áp suất. Làm phần giải thích dễ hiểu hơn. Bỏ vòng tự luận."></textarea>
+                    <div class="action-row"><button id="btn-ai-edit" class="btn btn-primary ai-btn">Gửi yêu cầu</button></div>
+                    <div class="progress" hidden role="progressbar" aria-label="Tiến trình tạo game" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+                    <p class="ai-status" role="status"></p>
+                </div>
+                <div class="action-row">
+                    <button class="btn btn-outline" data-add="mcq">+ Trắc nghiệm</button>
+                    <button class="btn btn-outline" data-add="fill">+ Điền đáp án</button>
+                    <button class="btn btn-outline" data-add="essay">+ Tự luận</button>
+                    <button class="btn btn-outline" data-add="vocab">+ Từ vựng</button>
+                </div>
+                <div id="parsed-list" class="parsed-list" style="margin-top:16px">
+                    <p class="empty-msg">Chưa có dữ liệu. Vui lòng tải đề cương ở Bước 1.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3 -->
+        <section id="play-tab" class="tab-content">
+            <div class="card settings">
+                <label>Điểm đạt tự luận (% ý đúng) <input type="number" id="set-pass" min="10" max="100" value="50"></label>
+                <label class="chk"><input type="checkbox" id="set-shuffle" checked> Xáo trộn câu hỏi & đáp án</label>
+                <label class="chk"><input type="checkbox" id="set-sound" checked> Bật âm thanh</label>
+                <button id="btn-refresh" class="btn btn-outline">🔄 Áp dụng & chơi thử lại</button>
+                <button id="btn-export-html" class="btn btn-warning">⬇️ Xuất thành file HTML gửi học sinh</button>
+            </div>
+            <iframe id="game-frame" class="game-frame" title="Chơi thử trò chơi"></iframe>
+        </section>
+    </main>
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
