@@ -1,8 +1,11 @@
 /* ===== CẤU HÌNH =====
    Key được nạp từ config.js (xem README.md). KHÔNG ghi key trực tiếp vào file này. */
 const GEMINI_KEY = String(window.EDUGAME_KEY || '').trim();
-// Trang tự lấy danh sách mọi model khả dụng của key và thử lần lượt; danh sách dưới đây chỉ dùng khi không tải được danh sách
-const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
+console.info('[EduGame] Key đã nạp:', GEMINI_KEY ? GEMINI_KEY.length + ' ký tự' : 'TRỐNG - kiểm tra file config.js');
+// Danh sách model, thử lần lượt từ trên xuống. Chỉ cần sửa danh sách này để đổi thứ tự ưu tiên.
+const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.0-flash'];
+// true: sau các model ở trên, trang còn thử thêm mọi model khác khả dụng với key; false: chỉ thử đúng các model ở trên
+const TRY_OTHER_MODELS = true;
 
 /* =====================================================================
    EduGame Studio v2
@@ -328,7 +331,7 @@ QUY TẮC:
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function aiError(status, msg) {
   console.error('AI error', status, msg);
-  if (status === 400 && /api key/i.test(msg)) return 'Hệ thống tạo game chưa được cấu hình đúng. Vui lòng liên hệ người quản trị.';
+  if (status === 400 && /api key/i.test(msg)) return 'Hệ thống tạo game chưa được cấu hình đúng (mã KEY_INVALID). Vui lòng liên hệ người quản trị.';
   if (status === 429) return 'Hệ thống đang quá tải hoặc đã hết lượt dùng trong ngày. Vui lòng thử lại sau ít phút.';
   if (status === 403 || status === 404) return 'Hệ thống tạo game chưa sẵn sàng. Vui lòng liên hệ người quản trị.';
   if (status === 503 || status === 500) return 'Hệ thống đang quá tải, hãy thử lại sau ít phút.';
@@ -384,12 +387,12 @@ function aiModels() {   // tất cả model Gemini dùng được với key này
       const tier = n => /pro/.test(n) ? 3 : /preview|exp/.test(n) ? 2 : /lite/.test(n) ? 1 : /flash/.test(n) ? 0 : 4;
       const ver = n => n.includes('latest') ? 99 : +((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0);
       const list = [...new Set(names)].sort((a, b) => tier(a) - tier(b) || ver(b) - ver(a)).slice(0, 14);
-      return list.length ? list : GEMINI_MODELS;
+      return TRY_OTHER_MODELS ? [...new Set([...GEMINI_MODELS, ...list])] : GEMINI_MODELS;
     } catch (e) { return GEMINI_MODELS; }
   })());
 }
 async function gemini(parts) {
-  if (!GEMINI_KEY) throw mkErr('Hệ thống tạo game chưa được cấu hình đúng. Vui lòng liên hệ người quản trị.', false);
+  if (!GEMINI_KEY) throw mkErr('Hệ thống tạo game chưa được cấu hình đúng (mã NO_KEY). Vui lòng liên hệ người quản trị.', false);
   const body = JSON.stringify({ systemInstruction: { parts: [{ text: AI_SYSTEM }] }, contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.3, maxOutputTokens: 32768 } });
   let last;
   for (let round = 0; round < 2; round++) {
@@ -406,10 +409,14 @@ const setProgress = p => document.querySelectorAll('.progress').forEach(el => { 
 async function runAI(parts, okMsg) {
   const btns = document.querySelectorAll('.ai-btn'); btns.forEach(b => b.disabled = true);
   const t0 = Date.now(); aiState.len = 0; aiState.note = ''; setProgress(3);
+  let shown = 3;   // thanh tiến trình chỉ tiến lên, không bao giờ lùi hoặc đứng yên hẳn
   const tick = setInterval(() => {
     const sec = Math.round((Date.now() - t0) / 1000);
-    if (!aiState.len) { setProgress(Math.min(14, 4 + sec * 0.25)); setStatus(aiState.note || `🎮 Game đang được tạo... ${sec} giây`); }
-    else { setProgress(15 + 80 * (1 - Math.exp(-aiState.len / 14000))); setStatus(`🎮 Game đang được tạo... ${sec} giây`); }
+    const waiting = 4 + 26 * (1 - Math.exp(-sec / 45));                       // chưa có dữ liệu: tiến chậm dần tới khoảng 30%
+    const streaming = aiState.len ? 30 + 65 * (1 - Math.exp(-aiState.len / 14000)) : 0; // đang nhận dữ liệu: tiến theo lượng nhận được
+    shown = Math.max(shown, aiState.len ? streaming : waiting);
+    setProgress(shown);
+    setStatus(`🎮 Game đang được tạo... ${sec} giây`);
   }, 500);
   let ok = false;
   try {
