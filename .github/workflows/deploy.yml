@@ -21,19 +21,20 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Tạo thư mục site và nạp key từ GitHub Secret
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
         run: |
+          if [ -z "$GEMINI_KEY" ]; then echo "::error::Chưa có secret GEMINI_KEY (Settings > Secrets and variables > Actions > Repository secrets)"; exit 1; fi
           mkdir site
           cp index.html style.css app.js site/
           echo "window.EDUGAME_KEY = '${GEMINI_KEY}';" > site/config.js
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
