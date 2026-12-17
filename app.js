@@ -3,7 +3,7 @@
 const GEMINI_KEY = String(window.EDUGAME_KEY || '').trim();
 console.info('[EduGame] Key đã nạp:', GEMINI_KEY ? GEMINI_KEY.length + ' ký tự' : 'TRỐNG - kiểm tra file config.js');
 // Danh sách model, thử lần lượt từ trên xuống. Chỉ cần sửa danh sách này để đổi thứ tự ưu tiên.
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.0-flash'];
+const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.0-flash'];
 // true: sau các model ở trên, trang còn thử thêm mọi model khác khả dụng với key; false: chỉ thử đúng các model ở trên
 const TRY_OTHER_MODELS = true;
 

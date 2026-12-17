@@ -38,6 +38,15 @@ Mỗi lần đẩy code mới lên `main`, website tự cập nhật. Muốn đ�
 1. Sao chép `config.example.js` thành `config.js`, dán key vào.
 2. Mở `index.html` bằng trình duyệt (hoặc chạy `python3 -m http.server` rồi vào http://localhost:8000).
 
+## Xử lý sự cố
+Nếu bấm "Tạo Game Ôn tập" báo **"Hệ thống tạo game chưa được cấu hình đúng"**:
+1. Mở `https://<tài-khoản>.github.io/<repo>/config.js` trên trình duyệt:
+   - **Báo 404**: website chưa được triển khai bằng GitHub Actions. Vào Settings, Pages, Source chọn **GitHub Actions**, rồi vào tab Actions chọn *Run workflow*.
+   - **Thấy `window.EDUGAME_KEY = '';`** (rỗng): secret chưa đúng. Phải là **Repository secret** tên đúng `GEMINI_KEY` (không phải Variable, không phải Environment secret). Sửa xong vào Actions chọn *Run workflow* để triển khai lại.
+   - **Thấy có key** nhưng vẫn lỗi (mã `KEY_INVALID`): key sai hoặc đã bị thu hồi, hãy tạo key mới và cập nhật secret.
+2. Nhấn F12, tab Console: dòng `[EduGame] Key đã nạp: ...` cho biết key có được nạp hay không. Thông báo lỗi trên trang có kèm mã `NO_KEY` (chưa nạp key) hoặc `KEY_INVALID` (key bị từ chối).
+3. Sau khi triển khai lại, nhấn Ctrl+F5 để tải lại trang, tránh dùng bản cũ trong bộ nhớ đệm.
+
 ## Về API key (quan trọng)
 - Đây là website chạy hoàn toàn trên trình duyệt, nên key được nạp vào trang và **người dùng biết cách xem mã nguồn vẫn lấy được key**. Cách đặt key trong Secret chỉ giúp key **không nằm trong mã nguồn công khai** của repo, tránh bị Google hoặc GitHub tự phát hiện và vô hiệu hóa.
 - Không ghi key trực tiếp vào `app.js` rồi đẩy lên repo công khai.
